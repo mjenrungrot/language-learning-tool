@@ -1,0 +1,78 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  studySessions StudySession[]
+  vocabularyItems VocabularyItem[]
+  studyProgress  StudyProgress[]
+
+  @@map("users")
+}
+
+model StudySession {
+  id           String   @id @default(cuid())
+  userId       String
+  language     Language
+  duration     Int      // in minutes
+  studiedAt    DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("study_sessions")
+}
+
+model VocabularyItem {
+  id          String   @id @default(cuid())
+  userId      String
+  language    Language
+  word        String
+  translation String
+  reading     String?  // for Japanese (hiragana/katakana) or Korean (hangul)
+  level       Int      @default(1) // difficulty level
+  reviewCount Int      @default(0)
+  lastReviewed DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("vocabulary_items")
+}
+
+model StudyProgress {
+  id            String   @id @default(cuid())
+  userId        String
+  language      Language
+  date          DateTime @default(now())
+  wordsStudied  Int      @default(0)
+  timeSpent     Int      @default(0) // in minutes
+  accuracy      Float    @default(0.0) // percentage
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, language, date])
+  @@map("study_progress")
+}
+
+enum Language {
+  JAPANESE
+  KOREAN
+}
